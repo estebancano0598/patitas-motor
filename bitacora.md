@@ -69,3 +69,49 @@ recorrer(callback)	O(n)	visita cada nodo una vez
 aArreglo	O(n)	usa recorrer
 estaVacia	O(1)	compara cabeza con null
 obtenerTamanio	O(1)	lee el contador tamanio
+
+
+MiniReto 3: corregir el historial
+
+Se recorre con dos referencias: anterior (nodo previo) y actual (nodo candidato).
+
+Dibujos previos: eliminar
+
+Caso 1 – eliminar la cabeza (A): no hay anterior (es null).
+
+antes:    cabeza → [A]→[B]→[C|null]   cola → [C]
+después:  cabeza → [B]→[C|null]       cola → [C]
+cambia: cabeza = A.siguiente           (cola no cambia)
+
+Caso 2 – eliminar un nodo intermedio (B):
+
+antes:    [A]→[B]→[C]
+          anterior=A, actual=B
+después:  [A]→[C]       (A.siguiente = B.siguiente)
+cambia: A.siguiente     (cabeza y cola no cambian)
+
+Caso 3 – eliminar la cola (C):
+
+antes:    cabeza → [A]→[B]→[C|null]   cola → [C]
+          anterior=B, actual=C
+después:  cabeza → [A]→[B|null]       cola → [B]
+cambian: B.siguiente = null, cola = anterior
+
+Casos especiales: lista vacía → no hay nada que eliminar, devuelve null. Único nodo → es cabeza y cola a la vez: cabeza = null y cola = anterior (null).
+
+Insertar después de un nodo
+antes:    [A]→[C]                 (insertar B después de A)
+paso 1:   B.siguiente = A.siguiente   (B → C)
+paso 2:   A.siguiente = B             (A → B)
+después:  [A]→[B]→[C]
+
+Si A era la cola, además cola = B. El orden importa: si se hace A.siguiente = B primero, se pierde la referencia a C.
+
+Complejidad
+Método	Complejidad	Por qué
+buscar	O(n)	en el peor caso recorre toda la lista
+insertarDespuesDe	O(n)	buscar el nodo es O(n); el enlace en sí es O(1)
+eliminar	O(n)	buscar el nodo con su anterior es O(n); el desenlace es O(1)
+¿Por qué eliminar la cola exige recorrer la lista?
+
+En una lista simplemente enlazada cada nodo solo conoce al siguiente, nunca al anterior. Para eliminar la cola hay que hacer que el penúltimo nodo apunte a null y que cola apunte a él, pero cola no sabe quién es su anterior. La única forma de encontrarlo es partir de la cabeza y avanzar hasta el nodo cuyo siguiente es la cola: O(n). Con una lista doblemente enlazada (cada nodo con anterior) sería O(1).
