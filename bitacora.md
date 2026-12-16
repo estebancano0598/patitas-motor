@@ -115,3 +115,27 @@ eliminar	O(n)	buscar el nodo con su anterior es O(n); el desenlace es O(1)
 ¿Por qué eliminar la cola exige recorrer la lista?
 
 En una lista simplemente enlazada cada nodo solo conoce al siguiente, nunca al anterior. Para eliminar la cola hay que hacer que el penúltimo nodo apunte a null y que cola apunte a él, pero cola no sabe quién es su anterior. La única forma de encontrarlo es partir de la cabeza y avanzar hasta el nodo cuyo siguiente es la cola: O(n). Con una lista doblemente enlazada (cada nodo con anterior) sería O(1).
+
+
+MiniReto 4: Patitas v0.1
+
+RegistroClinico usa composición: un Map (nombre de mascota → ListaEnlazada). registrarAtencion crea el historial si no existe y agrega al final en O(1).
+
+Lista enlazada vs. arreglo
+
+n = número de elementos. Lista con cabeza y cola; arreglo de JavaScript.
+
+Operación	Lista enlazada	Arreglo	Comentario
+Agregar al final	O(1)	O(1) amortizado	la lista usa cola; el arreglo a veces debe crecer y copiar
+Agregar al inicio	O(1)	O(n)	el arreglo desplaza todos los elementos (unshift)
+Acceder a la atención número k	O(n)	O(1)	la lista debe avanzar k nodos; el arreglo salta por índice
+Buscar	O(n)	O(n)	ambos recorren en el peor caso
+Eliminar la primera	O(1)	O(n)	la lista solo mueve cabeza; el arreglo desplaza todo (shift)
+
+Nota: "eliminar la primera atención" (la cabeza) es O(1) en la lista. En cambio, eliminar(condicion), que busca primero, es O(n).
+
+Conclusión: la lista gana donde se inserta o se quita en los extremos (agregar atenciones nuevas, digitalizar las antiguas); el arreglo gana en acceso directo por posición. Un historial clínico crece sobre todo por el final y se lee de principio a fin, por eso la lista encaja bien.
+
+Limitación conocida
+
+buscarVacunacion usa buscar, que devuelve la primera coincidencia. Con la lista en orden cronológico, eso es la vacunación más antigua; hoy coincide con la última porque cada mascota tiene una sola. Si hubiera varias, habría que quedarse con la última coincidencia al recorrer.
