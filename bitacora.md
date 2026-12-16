@@ -139,3 +139,46 @@ Conclusión: la lista gana donde se inserta o se quita en los extremos (agregar 
 Limitación conocida
 
 buscarVacunacion usa buscar, que devuelve la primera coincidencia. Con la lista en orden cronológico, eso es la vacunación más antigua; hoy coincide con la última porque cada mascota tiene una sola. Si hubiera varias, habría que quedarse con la última coincidencia al recorrer.
+
+
+Día 2 · Sesión 8: pilas y colas
+MiniReto 5: la sala de espera (Cola)
+Dibujo previo: frente y final
+
+Notación: frente es por donde sale el turno, final es por donde entra.
+
+Cola vacía:             frente → null          final → null
+
+encolar(Lola):          frente → [Lola|null]   final → [Lola]       (mismo nodo)
+
+encolar(Toby):          frente → [Lola|•]→[Toby|null]   final → [Toby]
+                        cambian: final.siguiente (Lola.siguiente = Toby), final
+
+encolar(Mía):           frente → [Lola]→[Toby]→[Mía|null]   final → [Mía]
+
+desencolar() → Lola:    frente → [Toby]→[Mía|null]          final → [Mía]
+                        cambia: frente = frente.siguiente    (final no cambia)
+
+Caso borde: si al desencolar frente queda en null, la cola quedó vacía y también hay que poner final = null. Si se olvida, final apunta a un nodo que ya salió y el siguiente encolar lo enlaza a una cadena que nadie recorre.
+
+Comparación: Cola de nodos vs. arreglo (push / shift)
+
+Medición con node pruebas/comparacion.js (Node v22, 100.000 turnos, tres rondas; tiempos de la ronda 3, las otras fueron muy parecidas):
+
+Operación (100.000 turnos)	Cola de nodos	Arreglo (push / shift)
+Encolar todos	≈ 21 ms	≈ 9 ms
+Desencolar todos	≈ 2 ms	≈ 767 ms
+
+Los tiempos cambian de un computador a otro; lo que importa es la proporción. Corre el script en tu máquina y reemplaza estos valores por los tuyos.
+
+Complejidad
+Operación	Cola de nodos	Arreglo
+encolar	O(1)	push: O(1) amortizado
+desencolar	O(1)	shift: O(n)
+verFrente	O(1)	O(1) (arr[0])
+estaVacia	O(1)	O(1)
+tamanio	O(1)	O(1)
+Explicación de la diferencia
+Desencolar: en la cola de nodos solo se mueve frente al siguiente nodo, sin importar cuántos turnos haya. shift() en un arreglo debe reubicar los n−1 elementos restantes una posición a la izquierda (el motor de JavaScript aplica algunos atajos con arreglos pequeños, pero con arreglos grandes el costo lineal se nota). Con 100.000 turnos la diferencia fue de unas 380 veces a favor de la cola.
+Encolar: aquí el arreglo salió más rápido en la medición, aunque ambos son O(1). Cada encolar de la cola crea un objeto Nodo nuevo, y push solo escribe en un espacio ya reservado. Es un costo constante más grande, pero no crece con n.
+Conclusión: para una sala de espera, donde se llama al siguiente constantemente, la cola de nodos evita el shift() costoso. Con pocos turnos (una clínica de barrio) cualquiera de las dos funciona; la cola de nodos es la que escala bien.
