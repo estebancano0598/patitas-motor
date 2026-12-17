@@ -433,3 +433,68 @@ Síntoma: la prueba del catálogo ampliado falló al buscar la línea de Oftalmo
 Hipótesis: listarCatalogo ponía mal la sangría de los niveles nuevos.
 Causa: la sangría era correcta; mi prueba esperaba 8 espacios y Oftalmología está en el nivel 3, o sea 3 × 2 = 6 espacios (su servicio, 8).
 Corrección: cambié los valores esperados en la prueba.
+
+
+MiniReto 10: buscar en profundidad, rutas y paquetes
+Diseño previo de cada función
+Función	Caso base	Reducción	Combinación
+buscarServicio(cat, nombre)	El servicio está en cat.servicios → se devuelve. Si no hay (más) subcategorías → null	Cada subcategoría, en orden	El primer resultado distinto de null; al hallarlo se hace return y no se revisan las demás ramas (retorno temprano)
+rutaDeServicio(cat, nombre)	El servicio está en cat.servicios → [cat.nombre, nombre]. Sin más subcategorías → null	Cada subcategoría	Si una subcategoría devuelve una ruta, se le antepone cat.nombre; si devuelve null, se prueba la siguiente
+sumarPrecios(cat) (auxiliar)	Categoría sin subcategorías → suma de sus servicios	Cada subcategoría	Precios propios + suma de lo que devuelve cada subcategoría
+precioPaquete(cat) (principal)	— (no es recursiva)	—	sumarPrecios(cat) × 0,9, una sola vez
+serviciosEnRango(cat, min, max)	Sin subcategorías → solo revisa sus servicios	Cada subcategoría	La auxiliar recolectarEnRango va agregando al mismo arreglo resultado; la principal lo crea y lo devuelve
+
+Separé la auxiliar recursiva de la principal en precioPaquete (para que el descuento no se repita) y en serviciosEnRango (para no crear y unir un arreglo nuevo en cada llamada).
+
+Complejidad
+
+Todas son O(n) en el peor caso, con n = categorías + servicios. buscarServicio y rutaDeServicio pueden parar antes si el servicio está cerca del inicio; rutaDeServicio además copia el arreglo de la ruta en cada nivel de regreso (costo extra proporcional a la profundidad, muy pequeño aquí).
+
+Resultados
+rutaDeServicio(catalogo, "Gata") → ["Patitas", "Cirugías", "Esterilización", "Gata"]; "Peluquería" → null.
+precioPaquete(Cirugías): servicios 280.000 + 350.000 + 150.000 = 780.000; con el 10 % de descuento 702.000.
+serviciosEnRango(catalogo, 80000, 150000) (límites incluidos) → Consulta a domicilio ($90.000), Dermatología ($110.000), Cardiología ($130.000), Limpieza dental con anestesia ($150.000) y Triple felina ($85.000): 5 servicios.
+
+Pruebas con un servicio de nivel superior (Rabia), el más profundo (Dermatología, cuatro niveles de ruta) y uno inexistente (Peluquería), más categoría vacía. Retorno temprano: la prueba pone una rama hermana "trampa" con un getter que avisa si alguien la abre. Con el servicio encontrado en la primera rama no se abre; con un servicio inexistente sí.
+
+Traza de rutaDeServicio(Patitas, "Gata")
+
+Salida real de una versión con mensajes de entrada y salida:
+
+→ ruta(Patitas)
+  → ruta(Consultas)
+    → ruta(Especializada)
+    ← null                                  (caso base sin éxito: no tiene "Gata" ni subcategorías)
+  ← null                                    (Consultas tampoco la tiene)
+  → ruta(Cirugías)
+    → ruta(Esterilización)
+    ← [Esterilización, Gata]                (caso base con éxito: "Gata" está aquí)
+  ← [Cirugías, Esterilización, Gata]        (antepone "Cirugías")
+← [Patitas, Cirugías, Esterilización, Gata] (antepone "Patitas")
+
+La ruta se arma al regresar: cada llamada antepone su nombre al resultado de la de abajo. La rama de Vacunas nunca se visita.
+
+Error común: aplicar el descuento en cada llamada recursiva
+
+Versión incorrecta (el * 0.9 queda dentro de la función recursiva):
+
+js
+function paqueteIncorrecto(cat) {
+  let total = 0;
+  for (const s of cat.servicios) total += s.precio;
+  for (const sub of cat.subcategorias) total += paqueteIncorrecto(sub);
+  return total * 0.9;   // ← se aplica en cada nivel
+}
+
+Cirugías con números:
+
+Llamada	Cálculo	Resultado
+Esterilización	(280.000 + 350.000) × 0,9 = 630.000 × 0,9	567.000
+Limpieza dental	150.000 × 0,9	135.000
+Cirugías	(0 + 567.000 + 135.000) × 0,9	631.800
+
+Correcto: 780.000 × 0,9 = 702.000. La versión incorrecta cobra 70.200 menos.
+
+Por qué es incorrecto: el descuento del 10 % es sobre el total del paquete, una sola vez. Cada servicio recibe un 10 % de descuento por cada categoría en la que está anidado: los de Cirugías quedan con ×0,9 × 0,9 = ×0,81 (19 % de descuento real, no 10 %). En todo el catálogo es peor: la versión incorrecta da 970.380 en vez de 1.170.000, un descuento real de 25,4 %, porque los servicios de Esterilización y Especializada se descuentan tres veces (×0,729). La corrección es separar la suma recursiva (sumarPrecios) del descuento (precioPaquete), que se aplica una vez al final.
+
+La prueba pruebas/busquedas.js incluye esta versión incorrecta solo como demostración y comprueba que da 631.800 y 970.380.
