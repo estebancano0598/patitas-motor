@@ -1,4 +1,6 @@
 const Recepcion = require('./Recepcion');
+const Editor = require('./Editor');
+const { cargarDatos } = require('./datos');
  
 const DURACION = 20; 
  
@@ -17,20 +19,20 @@ const LLEGADAS = [
   { mascota: 'Nala',   tipo: 'General',  horaLlegada: hm(8, 40), motivo: 'Desparasitación' },
   { mascota: 'Rocky',  tipo: 'Urgencia', horaLlegada: hm(9, 0),  motivo: 'Dificultad para respirar' },
 ];
- 
-function simular(llegadas) {
+
+function simular(llegadas, opciones = {}) {
   const recepcion = new Recepcion();
   const atenciones = [];
   let reloj = 0;
   let i = 0; 
  
   while (i < llegadas.length || recepcion.hayEspera()) {
-
+ 
     while (i < llegadas.length && llegadas[i].horaLlegada <= reloj) {
       recepcion.registrarLlegada(llegadas[i]);
       i++;
     }
-
+   
     if (!recepcion.hayEspera()) {
       reloj = llegadas[i].horaLlegada;
       continue;
@@ -45,6 +47,7 @@ function simular(llegadas) {
       espera: reloj - turno.horaLlegada,
     });
     reloj += DURACION;
+    if (opciones.alTerminar) opciones.alTerminar(atenciones[atenciones.length - 1], turno);
   }
   return atenciones;
 }
@@ -57,9 +60,48 @@ function promedioEspera(atenciones, tipo) {
   return cantidad === 0 ? 0 : suma / cantidad;
 }
  
+function llamarConSeguridad(recepcion, log = console.log) {
+  const turno = recepcion.llamarSiguiente();
+  if (turno === null) log('  Sala de espera vacía: no hay a quién llamar.');
+  return turno;
+}
+
+function simularMananaCompleta({ silencioso = false } = {}) {
+  const log = silencioso ? () => {} : console.log;
+  const registro = cargarDatos(); 
+  const editor = new Editor(registro);
+ 
+  const alTerminar = (a, turno) => {
+    const atencion = { fecha: `sáb ${formato(a.inicio)}`, motivo: turno.motivo, tipo: turno.tipo, esperaMin: a.espera };
+ 
+    if (a.mascota === 'Kira') {
+      editor.agregar('Luna', atencion); 
+      log(`  [${formato(a.inicio + DURACION)}] Error: la atención de Kira quedó en el historial de Luna.`);
+      const ultima = editor.paraDeshacer.verTope();
+      if (ultima.mascota !== a.mascota) { 
+        editor.deshacer();
+        log('  [corrección] Se detectó el error y se deshizo la última acción.');
+      }
+    }
+    editor.agregar(a.mascota, atencion);
+  };
+ 
+  const atenciones = simular(LLEGADAS, { alTerminar });
+  log(''); // salto de línea
+ 
+  const vacia = new Recepcion();
+  log('Intento de llamar al siguiente con la sala vacía:');
+  llamarConSeguridad(vacia, log);
+ 
+  return { atenciones, registro, editor };
+}
+ 
 if (require.main === module) {
-  const atenciones = simular(LLEGADAS);
-  console.log('=== Simulación: sábado en la mañana (20 min por atención, 1 consultorio) ===\n');
+  console.log('=== Patitas v0.2: mañana completa (20 min por atención, 1 consultorio) ===\n');
+  console.log('Registro de atenciones al terminar cada una:');
+  const { atenciones, registro } = simularMananaCompleta();
+ 
+  console.log('\n--- Reporte de atención ---');
   console.log('Orden | Mascota | Tipo     | Llegada | Atención | Espera');
   atenciones.forEach((a, k) => {
     console.log(
@@ -68,6 +110,13 @@ if (require.main === module) {
   });
   console.log(`\nEspera promedio urgencias: ${promedioEspera(atenciones, 'Urgencia').toFixed(2)} min`);
   console.log(`Espera promedio generales: ${promedioEspera(atenciones, 'General').toFixed(2)} min`);
+ 
+  console.log('\n--- Historiales de las mascotas atendidas ---');
+  for (const a of atenciones) {
+    const historial = registro.obtenerHistorial(a.mascota);
+    console.log(`\n${a.mascota} (${historial.obtenerTamanio()} ${historial.obtenerTamanio() === 1 ? 'atención' : 'atenciones'})`);
+    historial.recorrer((d) => console.log(`  ${d.fecha} | ${d.motivo}`));
+  }
 }
  
-module.exports = { simular, promedioEspera, LLEGADAS, formato };
+module.exports = { simular, simularMananaCompleta, llamarConSeguridad, promedioEspera, LLEGADAS, formato };

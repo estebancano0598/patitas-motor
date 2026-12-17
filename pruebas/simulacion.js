@@ -45,3 +45,5 @@ const hueco = simular([
 assert.deepStrictEqual(hueco.map((a) => [a.inicio, a.espera]), [[0, 0], [100, 0]]);
 console.log('OK  el consultorio espera si no hay nadie');
 console.log('\nTodas las pruebas pasaron.');
+
+

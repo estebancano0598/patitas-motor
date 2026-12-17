@@ -296,3 +296,58 @@ Corrección: cambié la expectativa a [A, B] y dejé un comentario explicándolo
 Limitación conocida
 
 Si se deshace la primera atención de una mascota nueva, el historial queda como lista vacía dentro del registro (la mascota sigue apareciendo, con 0 atenciones).
+
+MiniReto 8: Patitas v0.2, la recepción completa
+Integración
+
+simular recorre el tiempo de la mañana y, al terminar cada atención, llama a alTerminar. Esa función registra la atención en el historial de la mascota a través del Editor. Así se integran:
+
+llegadas → Recepcion (2 Colas) → atención (20 min) → Editor (2 Pilas) → RegistroClinico (Map) → ListaEnlazada (historial)
+
+Los historiales de Lola, Toby y Mía se cargan desde datos.js; Toby ya tenía tres atenciones y recibe una cuarta. Las atenciones nuevas guardan fecha (sáb + hora), motivo, tipo y esperaMin. No guardan costo ni veterinario porque la tabla de la mañana no los trae.
+
+Cálculo manual
+
+Es el del MiniReto 6 (misma mañana, mismas reglas). El resultado del programa coincide: orden Toby, Luna, Kira, Rocky, Max, Simón, Nala; esperas 0, 10, 15, 0, 75, 80, 80; promedios 8,33 min (urgencias) y 58,75 min (generales). La prueba pruebas/integracion.js lo verifica.
+
+Traza del error y su corrección
+
+La recepcionista registra la atención de Kira (terminó a las 9:00) en el historial de Luna por error.
+
+Paso	Acción	Historial de Luna	Historial de Kira	Pila deshacer (fondo → tope)	Pila rehacer
+antes	(ya registradas Toby, Luna)	[Intoxicación]	—	[+Toby, +Luna]	[]
+1	agregar('Luna', atención de Kira) por error	[Intoxicación, Herida en pata]	—	[+Toby, +Luna, +Luna*]	[]
+2	detectar: verTope() es de Luna, no de Kira	igual	—	igual	[]
+3	deshacer()	[Intoxicación]	—	[+Toby, +Luna]	[+Luna*]
+4	agregar('Kira', atención correcta)	[Intoxicación]	[Herida en pata]	[+Toby, +Luna, +Kira]	[] ← se vacía
+
+* +Luna* es la acción errónea (la atención de Kira registrada en Luna).
+
+La detección es automática: se mira el tope de la pila de deshacer y se compara su mascota con la que se atendió. Al final de la mañana hay 7 acciones en deshacer y 0 en rehacer. El error se simula sobre Kira, y no sobre la primera mascota, para que Luna ya tenga historial y no quede una lista vacía al deshacer (limitación anotada en el MiniReto 7).
+
+Trazas de las colas
+
+Las trazas minuto a minuto de urgencias y generales están en el MiniReto 6. En la simulación completa el estado de las colas es el mismo.
+
+Sala vacía
+
+llamarConSeguridad(recepcion) llama al siguiente y, si recibe null, imprime "Sala de espera vacía: no hay a quién llamar." y devuelve null. La simulación la prueba al final de la mañana. Recepcion.llamarSiguiente() ya devolvía null con las dos colas vacías, así que no hay riesgo de error.
+
+Tabla de estructuras del motor
+
+n = elementos de la estructura.
+
+Estructura	Principio	Uso en Patitas	Operaciones principales y complejidad
+Nodo	(pieza básica)	Guarda una atención, un turno o una acción, más el enlace al siguiente	Crear: O(1)
+ListaEnlazada	Secuencial	Historial clínico de cada mascota, en orden cronológico	agregarAlInicio O(1) · agregarAlFinal O(1) · recorrer O(n) · buscar O(n) · insertarDespuesDe O(n) · eliminar O(n) · tamaño O(1)
+RegistroClinico	Índice (Map) + listas	Una lista por mascota, buscada por nombre	registrarAtencion O(1) · obtenerHistorial O(1) promedio · costoTotal O(n)
+Cola	FIFO	Sala de espera: atiende en orden de llegada	encolar O(1) · desencolar O(1) · verFrente O(1) · tamanio O(1)
+Recepcion	Dos FIFO con prioridad	Urgencias antes que consultas generales	registrarLlegada O(1) · llamarSiguiente O(1)
+Pila	LIFO	Acciones para deshacer y para rehacer	apilar O(1) · desapilar O(1) · verTope O(1) · vaciar O(1)
+Editor	2 Pilas (LIFO) sobre el registro	Deshacer y rehacer de la recepcionista	agregar O(1) · eliminar O(n) · rehacer un agregar O(1) · deshacer un agregar O(n)* · deshacer un eliminar O(n)*
+
+* Deshacer un agregar elimina la atención de la lista, que exige buscarla (O(n)), y deshacer un eliminar busca el nodo anterior para reinsertar (O(n)). Lo que es O(1) es el manejo de las pilas; el costo lineal viene de la lista, no del Editor.
+
+Cierre de la versión
+Todas las pruebas de pruebas/ pasan.
+node src/simulacion.js ejecuta la mañana completa sin errores.
