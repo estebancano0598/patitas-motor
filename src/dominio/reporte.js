@@ -1,9 +1,9 @@
 const { cargarDatos } = require('./datos');
- 
+
 const pesos = (n) => '$' + n.toLocaleString('es-CO');
 const registro = cargarDatos();
- 
-console.log('=== Patitas v0.1: reporte de historiales ===');
+
+console.log('=== Patitas: reporte de historiales ===');
 for (const mascota of registro.obtenerMascotas()) {
   const historial = registro.obtenerHistorial(mascota);
   console.log(`\n${mascota}`);

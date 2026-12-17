@@ -1,8 +1,9 @@
 const assert = require('assert');
-const { catalogo, contarServicios, listarCatalogo, profundidad } = require('../src/catalogo');
- 
+const { catalogo, contarServicios, listarCatalogo, profundidad } = require('../src/dominio/catalogo');
+
 const sub = (nombre) => catalogo.subcategorias.find((c) => c.nombre === nombre);
- 
+
+// --- Catálogo original ---
 assert.strictEqual(contarServicios(catalogo), 9);
 assert.strictEqual(contarServicios(sub('Consultas')), 4);
 assert.strictEqual(contarServicios(sub('Cirugías')), 3);
@@ -12,12 +13,13 @@ assert.strictEqual(profundidad(sub('Consultas')), 2);
 assert.strictEqual(profundidad(sub('Cirugías')), 2);
 assert.strictEqual(profundidad(sub('Vacunas')), 1);
 console.log('OK  original: 9 servicios y 3 niveles');
- 
+
+// Categoría vacía y hoja
 const vacia = { nombre: 'Vacía', servicios: [], subcategorias: [] };
 assert.strictEqual(contarServicios(vacia), 0);
 assert.strictEqual(profundidad(vacia), 1);
 console.log('OK  categoría vacía: 0 servicios, 1 nivel');
- 
+
 // --- Listado con sangría ---
 const lineas = [];
 listarCatalogo(catalogo, 0, (l) => lineas.push(l));
@@ -40,11 +42,12 @@ assert.deepStrictEqual(lineas, [
   '    Triple felina - $85.000',
 ]);
 console.log('OK  listado con la jerarquía y la sangría correctas');
- 
-const ampliado = structuredClone(catalogo); 
+
+// --- Agregar una subcategoría nueva sin cambiar el código de las funciones ---
+const ampliado = structuredClone(catalogo); // copia: el catálogo original no se toca
 const especializada = ampliado.subcategorias[0].subcategorias[0];
 especializada.subcategorias.push({
-  nombre: 'Oftalmología', 
+  nombre: 'Oftalmología', // ejemplo para la prueba; el precio es ilustrativo
   servicios: [{ nombre: 'Examen de la vista', precio: 120000 }],
   subcategorias: [],
 });
@@ -57,9 +60,10 @@ assert.strictEqual(lineas2.length, lineas.length + 2);
 assert.ok(lineas2.includes('      Oftalmología'));
 assert.ok(lineas2.includes('        Examen de la vista - $120.000'));
 console.log('OK  con Oftalmología: 10 servicios y 4 niveles, listado actualizado');
- 
+
+// El original no cambió
 assert.strictEqual(contarServicios(catalogo), 9);
 assert.strictEqual(profundidad(catalogo), 3);
 console.log('OK  el catálogo original sigue igual');
- 
+
 console.log('\nTodas las pruebas pasaron.');
