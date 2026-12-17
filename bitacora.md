@@ -230,3 +230,69 @@ Un punto donde sí habría diferencia: si el programa registrara las llegadas de
 Observación
 
 Los generales esperan casi 7 veces más que las urgencias (58,75 vs. 8,33 min). Es el costo de la política de prioridad: Max, Simón y Nala fueron adelantados por tres urgencias. Si siguen llegando urgencias sin pausa, las consultas generales podrían esperar indefinidamente (inanición).
+
+
+MiniReto 7: deshacer y rehacer con pilas
+Pila: ¿nodos o arreglo?
+
+Construí Pila con nodos (reutiliza Nodo): apilar enlaza un nodo nuevo delante del tope y desapilar mueve el tope al siguiente. Razones:
+
+Todas las operaciones son O(1) en el peor caso. push/pop de un arreglo son O(1) solo de forma amortizada (a veces el arreglo debe crecer y copiarse).
+vaciar() (necesario para la regla "acción nueva borra rehacer") es O(1): basta con soltar el tope. En un arreglo habría que reasignar o truncar.
+Con un arreglo habría sido igual de válido para pilas pequeñas; el costo de los nodos es un objeto extra por elemento.
+Método	Complejidad
+apilar, desapilar, verTope, estaVacia, tamanio, vaciar	O(1)
+aArreglo (solo para depurar y trazas)	O(n)
+Dibujo: una pila (tope a la izquierda)
+apilar(+A), apilar(+B), apilar(−A):
+   tope → [−A|•]→[+B|•]→[+A|null]
+
+desapilar() → −A:
+   tope → [+B|•]→[+A|null]     (solo cambia tope)
+Acciones reversibles
+
+Cada acción es un objeto { tipo, mascota, atencion, anterior }:
+
+Acción	Se aplica	Se revierte
+agregar	añadir atencion al final	eliminar atencion
+eliminar	quitar atencion	volver a ponerla justo después de anterior (al inicio si anterior es null)
+
+anterior se calcula antes de eliminar. Sin ese dato, deshacer una eliminación pondría la atención al final y el historial no quedaría "exactamente como estaba". Las atenciones se identifican por referencia (===), así que dos atenciones con el mismo contenido no se confunden.
+
+Flujo: acción nueva → apila en deshacer y vacía rehacer. deshacer(): desapila de deshacer, revierte, apila en rehacer. rehacer(): desapila de rehacer, reaplica, apila en deshacer. Con una pila vacía devuelven false sin error.
+
+Traza de la secuencia (pilas de fondo → tope; + = agregar, − = eliminar)
+
+Salida de node pruebas/editor.js --markdown:
+
+Paso	Acción	Historial	Pila deshacer	Pila rehacer
+1	agregar A	[A]	[+A]	[]
+2	agregar B	[A, B]	[+A, +B]	[]
+3	eliminar A	[B]	[+A, +B, −A]	[]
+4	deshacer	[A, B]	[+A, +B]	[−A]
+5	deshacer	[A]	[+A]	[−A, +B]
+6	rehacer	[A, B]	[+A, +B]	[−A]
+7	agregar C	[A, B, C]	[+A, +B, +C]	[]
+8	rehacer	[A, B, C]	[+A, +B, +C]	[]
+
+Puntos clave:
+
+Paso 4: deshacer "eliminar A" devuelve A al inicio, donde estaba (anterior = null).
+Paso 5: deshacer "agregar B" quita B; en rehacer B queda encima de −A (último deshecho, primero en rehacerse: LIFO).
+Paso 7: la acción nueva (agregar C) vacía rehacer: el −A pendiente se pierde.
+Paso 8: rehacer no hace nada (devuelve false) y el historial no cambia.
+
+Después de cada paso la prueba verifica el historial, tamanio, el conteo real de nodos y cola.
+
+Casos adicionales probados
+
+Eliminar algo inexistente (no cambia nada ni registra acción), eliminar un nodo intermedio y la cola y deshacerlos en su posición (la cola vuelve a ser C), deshacer y rehacer todo, y deshacer/rehacer con pilas vacías.
+
+Error propio durante las pruebas
+Síntoma: la prueba "deshacer todo y rehacer todo" falló: esperaba [A, B, C] y la lista quedó en [A, B].
+Hipótesis: el Editor repetía mal alguna acción.
+Causa: el error estaba en mi expectativa. Antes de ese punto había un −C pendiente en rehacer; al deshacer todo, ese −C quedó al fondo de rehacer y, al rehacer todo, se aplicó al final (+A, +B, +C, −C).
+Corrección: cambié la expectativa a [A, B] y dejé un comentario explicándolo. El Editor era correcto.
+Limitación conocida
+
+Si se deshace la primera atención de una mascota nueva, el historial queda como lista vacía dentro del registro (la mascota sigue apareciendo, con 0 atenciones).
