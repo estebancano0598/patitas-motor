@@ -182,3 +182,51 @@ Explicación de la diferencia
 Desencolar: en la cola de nodos solo se mueve frente al siguiente nodo, sin importar cuántos turnos haya. shift() en un arreglo debe reubicar los n−1 elementos restantes una posición a la izquierda (el motor de JavaScript aplica algunos atajos con arreglos pequeños, pero con arreglos grandes el costo lineal se nota). Con 100.000 turnos la diferencia fue de unas 380 veces a favor de la cola.
 Encolar: aquí el arreglo salió más rápido en la medición, aunque ambos son O(1). Cada encolar de la cola crea un objeto Nodo nuevo, y push solo escribe en un espacio ya reservado. Es un costo constante más grande, pero no crece con n.
 Conclusión: para una sala de espera, donde se llama al siguiente constantemente, la cola de nodos evita el shift() costoso. Con pocos turnos (una clínica de barrio) cualquiera de las dos funciona; la cola de nodos es la que escala bien.
+
+MiniReto 6: urgencias primero
+
+Regla: urgencias antes que generales; dentro de cada tipo, orden de llegada. Un consultorio, 20 minutos por atención. Horas en minutos desde las 8:00 (8:00 = 0, 9:00 = 60).
+
+Llegadas: Toby G 0 · Max G 5 · Luna U 10 · Simón G 20 · Kira U 25 · Nala G 40 · Rocky U 60.
+
+Decisión sobre empates: si alguien llega justo en el minuto en que el consultorio se libera, cuenta como ya llegado (por eso Rocky, que llega a las 9:00 cuando se libera el consultorio, pasa antes que Max).
+
+Cálculo manual (antes de programar)
+Minuto	Consultorio libre	En espera (U = urgencias, G = generales)	Se llama a	Inicio	Termina
+0 (8:00)	sí	G: Toby (solo ha llegado él)	Toby	8:00	8:20
+20 (8:20)	sí	U: Luna · G: Max, Simón (llega justo a las 8:20)	Luna (urgencia)	8:20	8:40
+40 (8:40)	sí	U: Kira · G: Max, Simón, Nala (llega a las 8:40)	Kira (urgencia)	8:40	9:00
+60 (9:00)	sí	U: Rocky (llega a las 9:00) · G: Max, Simón, Nala	Rocky (urgencia)	9:00	9:20
+80 (9:20)	sí	G: Max, Simón, Nala	Max	9:20	9:40
+100 (9:40)	sí	G: Simón, Nala	Simón	9:40	10:00
+120 (10:00)	sí	G: Nala	Nala	10:00	10:20
+
+Estado de las colas (frente → final) justo antes de cada llamada:
+
+8:00   urgencias: []              generales: [Toby]
+8:20   urgencias: [Luna]          generales: [Max, Simón]
+8:40   urgencias: [Kira]          generales: [Max, Simón, Nala]
+9:00   urgencias: [Rocky]         generales: [Max, Simón, Nala]
+9:20   urgencias: []              generales: [Max, Simón, Nala]
+9:40   urgencias: []              generales: [Simón, Nala]
+10:00  urgencias: []              generales: [Nala]
+Resultado manual
+Mascota	Tipo	Llegada	Atención	Espera
+Toby	General	8:00	8:00	0
+Luna	Urgencia	8:10	8:20	10
+Kira	Urgencia	8:25	8:40	15
+Rocky	Urgencia	9:00	9:00	0
+Max	General	8:05	9:20	75
+Simón	General	8:20	9:40	80
+Nala	General	8:40	10:00	80
+Promedio urgencias: (10 + 15 + 0) / 3 = 8,33 min
+Promedio generales: (0 + 75 + 80 + 80) / 4 = 58,75 min
+Comparación con el programa
+
+node src/simulacion.js produjo el mismo orden, las mismas horas de atención, las mismas esperas y los mismos promedios. La prueba pruebas/simulacion.js lo verifica con assert. Esta vez no hubo diferencias entre el cálculo manual y el programa, así que no hay error que documentar.
+
+Un punto donde sí habría diferencia: si el programa registrara las llegadas después de llamar (en vez de antes), Rocky (9:00) no estaría en la cola cuando se libera el consultorio, y se atendería a Max a las 9:00. Por eso el paso 1 del ciclo registra primero las llegadas hasta el instante actual y recién después llama al siguiente.
+
+Observación
+
+Los generales esperan casi 7 veces más que las urgencias (58,75 vs. 8,33 min). Es el costo de la política de prioridad: Max, Simón y Nala fueron adelantados por tres urgencias. Si siguen llegando urgencias sin pausa, las consultas generales podrían esperar indefinidamente (inanición).
