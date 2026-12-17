@@ -1,5 +1,5 @@
 const Nodo = require('./Nodo');
- 
+
 class ListaEnlazada {
   constructor() {
     this.cabeza = null;
@@ -53,7 +53,6 @@ class ListaEnlazada {
     }
     return null;
   }
- 
 
   insertarDespuesDe(condicion, dato) {
     let actual = this.cabeza;
@@ -63,13 +62,14 @@ class ListaEnlazada {
     if (actual === null) return false;
  
     const nuevo = new Nodo(dato);
-    nuevo.siguiente = actual.siguiente; // primero enlazar el nuevo con lo que sigue
-    actual.siguiente = nuevo;           // luego enlazar el anterior con el nuevo
+    nuevo.siguiente = actual.siguiente; 
+    actual.siguiente = nuevo;           
     if (actual === this.cola) this.cola = nuevo;
     this.tamanio++;
     return true;
   }
  
+
   eliminar(condicion) {
     let anterior = null;
     let actual = this.cabeza;
@@ -77,24 +77,54 @@ class ListaEnlazada {
       anterior = actual;
       actual = actual.siguiente;
     }
-    if (actual === null) return null; // lista vacía o no existe
+    if (actual === null) return null; 
  
     if (anterior === null) {
-      this.cabeza = actual.siguiente;   // eliminar la cabeza
+      this.cabeza = actual.siguiente;   
     } else {
-      anterior.siguiente = actual.siguiente; // intermedio o cola
+      anterior.siguiente = actual.siguiente; 
     }
-    if (actual === this.cola) this.cola = anterior; // si era la cola (null si quedó vacía)
+    if (actual === this.cola) this.cola = anterior; 
  
     actual.siguiente = null;
     this.tamanio--;
     return actual.dato;
   }
  
+  tamanioRecursivo() {
+    const contar = (nodo) => (nodo === null ? 0 : 1 + contar(nodo.siguiente));
+    return contar(this.cabeza);
+  }
+ 
+  costoTotalRecursivo() {
+    const sumar = (nodo) => (nodo === null ? 0 : nodo.dato.costo + sumar(nodo.siguiente));
+    return sumar(this.cabeza);
+  }
+ 
+  buscarRecursivo(condicion) {
+    const buscar = (nodo) => {
+      if (nodo === null) return null;
+      if (condicion(nodo.dato)) return nodo.dato;
+      return buscar(nodo.siguiente);
+    };
+    return buscar(this.cabeza);
+  }
+ 
+  imprimirAlReves(salida = (d) => console.log(`${d.fecha} | ${d.motivo} | ${d.veterinario} | $${d.costo.toLocaleString('es-CO')}`)) {
+    const imprimir = (nodo) => {
+      if (nodo === null) return;
+      imprimir(nodo.siguiente); 
+      salida(nodo.dato);        
+    };
+    imprimir(this.cabeza);
+  }
+ 
+  // O(1)
   estaVacia() {
     return this.cabeza === null;
   }
  
+  // O(1)
   obtenerTamanio() {
     return this.tamanio;
   }

@@ -498,3 +498,4 @@ Correcto: 780.000 × 0,9 = 702.000. La versión incorrecta cobra 70.200 menos.
 Por qué es incorrecto: el descuento del 10 % es sobre el total del paquete, una sola vez. Cada servicio recibe un 10 % de descuento por cada categoría en la que está anidado: los de Cirugías quedan con ×0,9 × 0,9 = ×0,81 (19 % de descuento real, no 10 %). En todo el catálogo es peor: la versión incorrecta da 970.380 en vez de 1.170.000, un descuento real de 25,4 %, porque los servicios de Esterilización y Especializada se descuentan tres veces (×0,729). La corrección es separar la suma recursiva (sumarPrecios) del descuento (precioPaquete), que se aplica una vez al final.
 
 La prueba pruebas/busquedas.js incluye esta versión incorrecta solo como demostración y comprueba que da 631.800 y 970.380.
+
