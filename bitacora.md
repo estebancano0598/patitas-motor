@@ -351,3 +351,85 @@ Editor	2 Pilas (LIFO) sobre el registro	Deshacer y rehacer de la recepcionista	a
 Cierre de la versión
 Todas las pruebas de pruebas/ pasan.
 node src/simulacion.js ejecuta la mañana completa sin errores.
+
+
+Día 3 · Recursión
+MiniReto 9: el catálogo de servicios anidado
+Diseño previo de cada función
+
+Una categoría es { nombre, servicios, subcategorias }, y cada subcategoría tiene exactamente la misma forma. Por eso un catálogo grande es "una categoría con catálogos más pequeños adentro", y la recursión encaja.
+
+Función	Caso base	Reducción	Combinación
+contarServicios(categoria)	Categoría sin subcategorías: el for...of no se ejecuta y devuelve solo servicios.length (implícito)	Cada subcategoría es un catálogo más pequeño	servicios.length propios + la suma de contarServicios(sub) de cada subcategoría
+listarCatalogo(categoria, nivel)	Categoría sin subcategorías: imprime su nombre y sus servicios y termina (implícito)	Cada subcategoría con nivel + 1	Imprimir primero el nombre y los servicios (sangría de nivel * 2 espacios) y luego, en orden, lo que imprime cada subcategoría
+profundidad(categoria)	Categoría sin subcategorías: profundidad 1 (la masProfunda queda en 0 y devuelve 1 + 0)	Cada subcategoría	1 + máximo de profundidad(sub) entre sus subcategorías
+
+Definición de profundidad: la categoría raíz cuenta como nivel 1. En el catálogo original, Patitas (1) → Consultas (2) → Especializada (3): 3 niveles.
+
+Complejidad
+
+Las tres recorren cada categoría y cada servicio una sola vez: O(n), con n = total de categorías + servicios. La memoria extra es la pila de llamadas, que llega hasta la profundidad del catálogo (aquí 3 o 4 llamadas simultáneas).
+
+Resultados
+contarServicios(catalogo) = 9 (Consultas 4, Cirugías 3, Vacunas 2); por categoría: Consultas 4, Cirugías 3, Vacunas 2.
+profundidad(catalogo) = 3.
+listarCatalogo(catalogo):
+Patitas
+  Consultas
+    Consulta general - $60.000
+    Consulta a domicilio - $90.000
+    Especializada
+      Dermatología - $110.000
+      Cardiología - $130.000
+  Cirugías
+    Esterilización
+      Gata - $280.000
+      Perra - $350.000
+    Limpieza dental
+      Con anestesia - $150.000
+  Vacunas
+    Rabia - $45.000
+    Triple felina - $85.000
+Agregar "Oftalmología" sin cambiar el código
+
+Dentro de "Especializada" agregué (en la prueba, sobre una copia con structuredClone) la subcategoría Oftalmología con un servicio de ejemplo ("Examen de la vista", precio ilustrativo $120.000). Sin tocar ninguna función:
+
+	Antes	Después
+contarServicios(catalogo)	9	10
+profundidad(catalogo)	3	4 (Patitas → Consultas → Especializada → Oftalmología)
+listarCatalogo	16 líneas	18 líneas, con Oftalmología a 6 espacios y su servicio a 8
+
+Funciona porque las funciones no saben cuántos niveles hay: cada una solo sabe tratar una categoría y delegar sus subcategorías en sí misma.
+
+Traza de la pila de llamadas: contarServicios(Cirugías)
+
+Salida de una versión de la función con mensajes de entrada y salida:
+
+→ contarServicios(Cirugías)
+  total inicial = 0
+  → contarServicios(Esterilización)
+    total inicial = 2
+  ← devuelve 2
+  total = 2 (tras Esterilización)
+  → contarServicios(Limpieza dental)
+    total inicial = 1
+  ← devuelve 1
+  total = 3 (tras Limpieza dental)
+← devuelve 3
+
+La pila en cada momento (la llamada activa está arriba):
+
+1.  [Cirugías]                                   total = 0     (empieza)
+2.  [Cirugías][Esterilización]                   total = 2     (caso base: sin subcategorías)
+3.  [Cirugías]                                   total = 0+2=2 (Esterilización devolvió 2 y salió de la pila)
+4.  [Cirugías][Limpieza dental]                  total = 1     (caso base)
+5.  [Cirugías]                                   total = 2+1=3 (Limpieza dental devolvió 1)
+6.  (pila vacía)                                 devuelve 3
+
+La pila nunca tuvo más de 2 llamadas juntas, porque Cirugías tiene un solo nivel de subcategorías debajo.
+
+Error propio durante las pruebas
+Síntoma: la prueba del catálogo ampliado falló al buscar la línea de Oftalmología.
+Hipótesis: listarCatalogo ponía mal la sangría de los niveles nuevos.
+Causa: la sangría era correcta; mi prueba esperaba 8 espacios y Oftalmología está en el nivel 3, o sea 3 × 2 = 6 espacios (su servicio, 8).
+Corrección: cambié los valores esperados en la prueba.
